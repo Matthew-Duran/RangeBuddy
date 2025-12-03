@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AceBot</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            width: 350px;
+            padding: 15px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            margin: 0;
+        }
+        h3, h4 {
+            margin: 10px 0 5px 0;
+            text-align: center;
+            color: #fff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        h3 {
+            font-size: 16px;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            padding-bottom: 5px;
+        }
+        .cards-row {
+            display: flex;
+            justify-content: center;
+            margin: 8px 0;
+            gap: 4px;
+        }
+        .card-container {
+            width: 55px;
+            height: 77px;
+            perspective: 1000px;
+            margin: 0 2px;
+            display: inline-block;
+        }
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            border-radius: 8px;
+        }
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4), 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .card-front {
+            transform: rotateY(0deg);
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+        .card img {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        .card-container:hover .card:not(.flipped) {
+            transform: translateY(-3px) rotateY(0deg);
+        }
+        #win-container {
+            margin: 15px 0;
+            text-align: center;
+            background: rgba(255,255,255,0.05);
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        #win-bar {
+            height: 20px;
+            background: linear-gradient(90deg, #ff4c4c 0%, #ffcd00 50%, #00ff4c 100%);
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+            margin-top: 8px;
+        }
+        #win-text {
+            font-weight: bold;
+            font-size: 16px;
+            display: block;
+            margin-bottom: 5px;
+        }
+        #move-container {
+            text-align: center;
+            margin: 15px 0;
+            font-size: 18px;
+            background: rgba(255,255,255,0.05);
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        #bot-move {
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        #user-choice {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 10px 0;
+        }
+        #user-choice button {
+            flex: 1;
+            padding: 12px 8px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        #user-choice button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0,0,0,0.4);
+        }
+        #user-choice button:active {
+            transform: translateY(0);
+        }
+        #user-choice button.selected {
+            border: 2px solid #fff;
+            box-shadow: 0 0 15px rgba(255,255,255,0.5), 0 4px 6px rgba(0,0,0,0.3);
+            transform: scale(1.05);
+        }
+        #user-choice button.fold { 
+            background: linear-gradient(135deg, #ff4c4c 0%, #cc0000 100%);
+            color: #fff;
+        }
+        #user-choice button.call { 
+            background: linear-gradient(135deg, #ffcd00 0%, #ffaa00 100%);
+            color: #000;
+        }
+        #user-choice button.raise { 
+            background: linear-gradient(135deg, #00ff4c 0%, #00cc3a 100%);
+            color: #000;
+        }
+        #result {
+            text-align: center;
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+            border: 2px solid rgba(255,255,255,0.2);
+            min-height: 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            line-height: 1.6;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        #result strong {
+            font-size: 18px;
+            display: block;
+            margin-top: 5px;
+        }
+        #getMove {
+            margin-top: 10px;
+            width: 100%;
+            padding: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        #getMove:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0,0,0,0.4);
+        }
+        #next-btn {
+            margin-top: 10px;
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        #next-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0,0,0,0.4);
+        }
+        #start-btn {
+            margin-top: 10px;
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        #start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0,0,0,0.4);
+        }
+        #start-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        #user-choice button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #user-choice button:disabled:hover {
+            transform: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+
+<h3>Player</h3>
+<div id="player-cards" class="cards-row"></div>
+
+<h3>Board</h3>
+<div id="board-cards" class="cards-row"></div>
+
+<h3>Opponent</h3>
+<div id="opponent-cards" class="cards-row"></div>
+
+<div id="win-container">
+    <span>Win Probability: </span>
+    <span id="win-text">0%</span>
+    <div id="win-bar"></div>
+</div>
+
+<div id="stats-container" style="text-align: center; margin: 15px 0; background: rgba(255,255,255,0.05); padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);">
+    <div style="display: flex; justify-content: space-around; font-size: 18px;">
+        <div>
+            <span style="color: #4caf50;">Wins: </span>
+            <span id="wins-count" style="font-weight: bold; color: #4caf50;">0</span>
+        </div>
+        <div>
+            <span style="color: #f44336;">Losses: </span>
+            <span id="losses-count" style="font-weight: bold; color: #f44336;">0</span>
+        </div>
+    </div>
+</div>
+
+<div id="move-container">
+    Bot Move: <span id="bot-move">---</span>
+</div>
+
+<div id="result" style="text-align: center; margin: 10px 0; padding: 10px; border-radius: 5px; background-color: #2a2a2a; min-height: 40px; display: flex; align-items: center; justify-content: center;"></div>
+
+<button id="start-btn" style="margin-top:10px;width:100%;padding:12px;background:linear-gradient(135deg, #4caf50 0%, #45a049 100%);color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;transition:all 0.3s ease;box-shadow:0 4px 6px rgba(0,0,0,0.3);">Start Game</button>
+
+<h4>Pick Your Move</h4>
+<div id="user-choice">
+    <button class="fold" data-action="Fold">Fold</button>
+    <button class="call" data-action="Call">Call</button>
+    <button class="raise" data-action="Raise">Raise</button>
+</div>
+
+<button id="next-btn">Next Round</button>
+
+<script src="popup.js"></script>
+</body>
+</html>
